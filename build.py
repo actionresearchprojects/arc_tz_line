@@ -3,7 +3,7 @@
 Build script for House 5 TinyTag logger dashboard.
 
 To update with new data:
-  1. Add/replace .xlsx files in data/house5/ or data/schoolteacher/
+  1. Add/replace .xlsx files in data/house5/, data/schoolteacher/ or data/muhas/
   2. Run: python build.py
   3. git add index.html && git commit -m "update data" && git push
 
@@ -152,6 +152,24 @@ DATASETS = {
         "logger_name_overrides": {"tinytag": "Bedroom 1"},
         "logger_name_overrides_sw": {"tinytag": "Chumba cha kulala 1"},
     },
+    "muhas": {
+        "label": "MUHAS House",
+        "label_sw": "Nyumba ya MUHAS",
+        # One TinyTag (S/N 663451, TGP-4500), file named by serial like House 5's.
+        # Newer TinyTag Explorer export: header on row 1, serial on a separate
+        # Statistics sheet, so only one row to skip.
+        "folder": Path("data/muhas"),
+        "skip_rows": 1,
+        "external_logger": OPENMETEO_HISTORICAL_ID,
+        "external_sensors": [OPENMETEO_HISTORICAL_ID],
+        "room_loggers": None,
+        "sidebar_order": [OPENMETEO_HISTORICAL_ID, "663451"],
+        # Historical Open-Meteo scoped to the monitoring period (first reading
+        # 25 Nov 2026 13:04 EAT); open-ended so later offloads extend it.
+        "logger_date_filters": {
+            OPENMETEO_HISTORICAL_ID: {"from": "2026-11-25"},
+        },
+    },
 }
 
 LOGGER_NAMES = {
@@ -172,6 +190,7 @@ LOGGER_NAMES = {
     "759489": "Bedroom 4 (above ceiling)",
     "tinytag": "Bedroom 1",           # Schoolteacher's House TinyTag (data/schoolteacher/tinytag.xlsx)
     "govee":  "Living Space",
+    "663451": "Room not recorded",    # MUHAS House TinyTag (data/muhas/663451.xlsx); rename once the room is known
     # Omnisense sensors
     "320E02D1": "Weather Station T&RH",
     "327601CB": "Bedroom 2",
@@ -207,6 +226,7 @@ LOGGER_NAMES_SW = {
     "759489": "Chumba cha kulala 4 (juu ya dari)",
     "tinytag": "Chumba cha kulala 1",
     "govee": "Eneo la kuishi",
+    "663451": "Chumba hakijatajwa",
     "320E02D1": "Kituo cha Hali ya Hewa T&RH",
     "327601CB": "Chumba cha kulala 2",
     "32760371": "Chumba cha kulala 3",
@@ -230,6 +250,7 @@ LOGGER_SOURCES = {
     "759492": "TinyTag", "861968": "TinyTag", "759493": "TinyTag",
     "759498": "TinyTag", "861004": "TinyTag", "861034": "TinyTag",
     "759519": "TinyTag", "759489": "TinyTag", "tinytag": "TinyTag",
+    "663451": "TinyTag",
     "govee": "Govee Smart Hygrometer",
     "320E02D1": "Omnisense", "327601CB": "Omnisense", "32760371": "Omnisense",
     "3276012B": "Omnisense", "32760164": "Omnisense", "3276003D": "Omnisense",
@@ -1593,6 +1614,7 @@ hr.divider { border: none; border-top: 1px solid #eee; margin: 2px 0; }
           <select id="dataset-select">
             <option value="house5" data-i18n="house5">House 5</option>
             <option value="schoolteacher" data-i18n="schoolteacher">Schoolteacher's House</option>
+            <option value="muhas" data-i18n="muhas">MUHAS House</option>
           </select>
           <select id="chart-type" style="display:none">
             <option value="line" data-i18n="lineGraph">Line Graph</option>
@@ -1821,6 +1843,7 @@ const I18N = {
     // Dataset labels
     house5: 'House 5',
     schoolteacher: "Schoolteacher's House",
+    muhas: 'MUHAS House',
     // Section sub-headers
     sectionExternal: 'External',
     sectionRoom: 'Room',
@@ -1993,6 +2016,7 @@ const I18N = {
     aboveLower: 'Juu ya mpaka wa chini',
     house5: 'Nyumba 5',
     schoolteacher: 'Nyumba ya Mwalimu',
+    muhas: 'Nyumba ya MUHAS',
     sectionExternal: 'Nje',
     sectionRoom: 'Chumba',
     sectionStructural: 'Muundo',
@@ -2779,7 +2803,7 @@ function renderCompareSets() {
         const crossSet = cs.selectedCrossLoggers[otherKey];
         // Divider
         const hr = document.createElement('hr'); hr.className = 'divider'; loggerWrap.appendChild(hr);
-        const otherNameKey = otherKey === 'house5' ? 'house5' : otherKey === 'schoolteacher' ? 'schoolteacher' : null;
+        const otherNameKey = ['house5', 'schoolteacher', 'muhas'].includes(otherKey) ? otherKey : null;
         const otherName = otherNameKey ? t(otherNameKey) : otherKey;
         const titleEl = document.createElement('div');
         titleEl.className = 'sub-section-title';
@@ -5227,7 +5251,7 @@ function renderLineGraph() {
         const otherDs = ALL_DATA[otherKey];
         if (!otherDs) continue;
         const otherM = otherDs.meta;
-        const otherName = otherKey === 'house5' ? t('house5') : otherKey === 'schoolteacher' ? t('schoolteacher') : otherKey;
+        const otherName = ['house5', 'schoolteacher', 'muhas'].includes(otherKey) ? t(otherKey) : otherKey;
         for (const lid of crossSet) {
           const series = otherDs.series[lid];
           if (!series) continue;
